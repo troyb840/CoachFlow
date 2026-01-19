@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CoachFlow
+
+CoachFlow is an all-in-one tool for solo coaches and consultants to accept bookings, collect payments, and manage appointments.
+
+## Features
+
+- **Coach Onboarding**: Create a profile, set services, and define availability.
+- **Public Booking Page**: Share a link (e.g., `coachflow.com/c/johndoe`) for clients to book.
+- **Stripe Integration**: Secure payments powered by Stripe Checkout.
+- **Dashboard**: View upcoming bookings and manage your business.
+- **Email Notifications**: Automatic confirmations for coaches and clients.
+
+## Tech Stack
+
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **Database**: SQLite (Local Dev) / PostgreSQL (Production) with Prisma
+- **Auth**: NextAuth.js (v5)
+- **Payments**: Stripe
+- **Email**: Resend
 
 ## Getting Started
 
-First, run the development server:
+1.  **Clone details**:
+    ```bash
+    git clone https://github.com/troyb840/CoachFlow.git
+    cd CoachFlow
+    ```
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+2.  **Install dependencies**:
+    ```bash
+    npm install
+    ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3.  **Environment Variables**:
+    Create a `.env` file in the root:
+    ```env
+    DATABASE_URL="file:./dev.db"
+    AUTH_SECRET="your_generated_secret"
+    
+    # Stripe (Test Mode)
+    STRIPE_SECRET_KEY="sk_test_..."
+    STRIPE_WEBHOOK_SECRET="whsec_..."
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+    # Email
+    RESEND_API_KEY="re_..."
+    ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4.  **Database Setup**:
+    ```bash
+    npx prisma migrate dev
+    ```
 
-## Learn More
+5.  **Run Development Server**:
+    ```bash
+    npm run dev
+    ```
 
-To learn more about Next.js, take a look at the following resources:
+    Open [http://localhost:3000](http://localhost:3000).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Stripe Webhook Setup (Local)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+To test webhooks locally:
+1.  Install Stripe CLI.
+2.  Run `stripe listen --forward-to localhost:3000/api/webhook/stripe`.
+3.  Copy the webhook secret to `.env`.
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
