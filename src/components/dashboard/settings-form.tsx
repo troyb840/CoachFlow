@@ -42,6 +42,28 @@ export function SettingsForm({ initialData }: { initialData: any }) {
             </div>
 
             <div>
+                <label className="block text-sm font-medium text-gray-700">Phone</label>
+                <input
+                    type="text"
+                    name="phone"
+                    defaultValue={initialData?.phone || ''}
+                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm border p-2"
+                />
+                <p className="mt-1 text-xs text-gray-500">Used for client communication, not public unless you choose.</p>
+            </div>
+
+            <div>
+                <label className="block text-sm font-medium text-gray-700">Location</label>
+                <input
+                    type="text"
+                    name="location"
+                    defaultValue={initialData?.location || ''}
+                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm border p-2"
+                    placeholder="e.g. New York, NY or Remote"
+                />
+            </div>
+
+            <div>
                 <label className="block text-sm font-medium text-gray-700">Timezone</label>
                 <select
                     name="timezone"

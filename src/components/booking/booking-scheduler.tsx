@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { format, addDays, isSameDay, startOfDay, parseISO } from 'date-fns'
 import { createBookingSession } from '@/app/actions/booking'
-import { ArrowLeft, Calendar as CalendarIcon, Clock, Check } from 'lucide-react'
+import { ArrowLeft, Calendar as CalendarIcon, Clock, Check, MapPin } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 
 interface BookingSchedulerProps {
@@ -109,10 +109,19 @@ export function BookingScheduler({ service, coach, busySlots }: BookingScheduler
 
                     <h2 className="text-gray-500 text-sm font-medium uppercase tracking-wide">Service</h2>
                     <h3 className="text-xl font-bold text-gray-900 mb-2">{service.name}</h3>
-                    <div className="flex items-center text-gray-600 gap-4 mb-4">
+                    <div className="flex items-center text-gray-600 gap-4 mb-4 flex-wrap">
                         <span className="flex items-center gap-1"><Clock className="w-4 h-4" /> {service.durationMinutes} min</span>
                         <span className="font-semibold">${(service.priceCents / 100).toFixed(2)}</span>
+                        <span className="flex items-center gap-1">
+                            <MapPin className="w-4 h-4" />
+                            {service.locationType === 'ONLINE' ? 'Online' : service.locationType === 'IN_PERSON' ? 'In Person' : 'Hybrid'}
+                        </span>
                     </div>
+                    {service.locationDetails && (
+                        <p className="text-sm text-gray-500 mb-4">
+                            <span className="font-medium text-gray-900">Where:</span> {service.locationDetails}
+                        </p>
+                    )}
                     {service.description && <p className="text-sm text-gray-500">{service.description}</p>}
                 </div>
 
@@ -199,6 +208,10 @@ export function BookingScheduler({ service, coach, busySlots }: BookingScheduler
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">Phone (Optional)</label>
                                 <input type="tel" name="clientPhone" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm border p-2" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700">Location (City/Region)</label>
+                                <input type="text" name="clientLocation" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm border p-2" />
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700">What would you like to focus on?</label>

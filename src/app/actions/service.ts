@@ -1,7 +1,9 @@
 'use server'
 
 import { auth } from "@/auth"
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { services, coachProfiles } from "@/db/schema"
+import { eq, desc } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
@@ -10,30 +12,38 @@ const serviceSchema = z.object({
     description: z.string().optional(),
     durationMinutes: z.coerce.number().min(5),
     priceCents: z.coerce.number().min(0),
+    locationType: z.string().default("ONLINE"),
+    locationDetails: z.string().optional(),
 })
 
-export async function createService(formData: FormData) {
+export async function createService(prevState: any, formData: FormData) {
     const session = await auth()
     if (!session?.user?.id) return { error: "Not authenticated" }
 
-    const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } })
+    const coach = await db.query.coachProfiles.findFirst({
+        where: eq(coachProfiles.userId, session.user.id)
+    })
     if (!coach) return { error: "Coach profile not found" }
+
+    const priceDollars = parseFloat(formData.get("priceDollars") as string) || 0
+    const priceCents = Math.round(priceDollars * 100)
 
     const validated = serviceSchema.safeParse({
         name: formData.get("name"),
         description: formData.get("description"),
         durationMinutes: formData.get("durationMinutes"),
-        priceCents: formData.get("priceCents"),
+        priceCents: priceCents,
+        locationType: formData.get("locationType") || "ONLINE",
+        locationDetails: formData.get("locationDetails") || undefined,
     })
 
     if (!validated.success) return { error: validated.error.flatten().fieldErrors }
 
     try {
-        await prisma.service.create({
-            data: {
-                coachId: coach.id,
-                ...validated.data,
-            },
+        await db.insert(services).values({
+            coachId: coach.id,
+            ...validated.data,
+            isActive: true
         })
         revalidatePath("/dashboard/services")
         return { success: true }
@@ -46,27 +56,35 @@ export async function updateService(id: string, prevState: any, formData: FormDa
     const session = await auth()
     if (!session?.user?.id) return { error: "Not authenticated" }
 
-    const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } })
+    const coach = await db.query.coachProfiles.findFirst({
+        where: eq(coachProfiles.userId, session.user.id)
+    })
     if (!coach) return { error: "Coach profile not found" }
+
+    const priceDollars = parseFloat(formData.get("priceDollars") as string) || 0
+    const priceCents = Math.round(priceDollars * 100)
 
     const validated = serviceSchema.safeParse({
         name: formData.get("name"),
         description: formData.get("description"),
         durationMinutes: formData.get("durationMinutes"),
-        priceCents: formData.get("priceCents"),
+        priceCents: priceCents,
+        locationType: formData.get("locationType") || "ONLINE",
+        locationDetails: formData.get("locationDetails") || undefined,
     })
 
     if (!validated.success) return { error: validated.error.flatten().fieldErrors }
 
     try {
-        // Verify ownership
-        const service = await prisma.service.findUnique({ where: { id } })
+        // Verify ownership and existence
+        const service = await db.query.services.findFirst({
+            where: eq(services.id, id)
+        })
+
         if (!service || service.coachId !== coach.id) return { error: "Service not found or unauthorized" }
 
-        await prisma.service.update({
-            where: { id },
-            data: validated.data,
-        })
+        await db.update(services).set(validated.data).where(eq(services.id, id))
+
         revalidatePath("/dashboard/services")
         return { success: true }
     } catch (error) {
@@ -79,14 +97,18 @@ export async function deleteService(id: string) {
     const session = await auth()
     if (!session?.user?.id) return { error: "Not authenticated" }
 
-    const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } })
+    const coach = await db.query.coachProfiles.findFirst({
+        where: eq(coachProfiles.userId, session.user.id)
+    })
     if (!coach) return { error: "Coach profile not found" }
 
     try {
-        const service = await prisma.service.findUnique({ where: { id } })
+        const service = await db.query.services.findFirst({
+            where: eq(services.id, id)
+        })
         if (!service || service.coachId !== coach.id) return { error: "Unauthorized" }
 
-        await prisma.service.delete({ where: { id } })
+        await db.delete(services).where(eq(services.id, id))
         revalidatePath("/dashboard/services")
         return { success: true }
     } catch (error) {
@@ -97,7 +119,12 @@ export async function deleteService(id: string) {
 export async function getServices() {
     const session = await auth()
     if (!session?.user?.id) return []
-    const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } })
+    const coach = await db.query.coachProfiles.findFirst({
+        where: eq(coachProfiles.userId, session.user.id)
+    })
     if (!coach) return []
-    return prisma.service.findMany({ where: { coachId: coach.id }, orderBy: { createdAt: 'desc' } })
+    return db.query.services.findMany({
+        where: eq(services.coachId, coach.id),
+        orderBy: [desc(services.createdAt)]
+    })
 }

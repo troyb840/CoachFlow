@@ -1,7 +1,11 @@
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { bookings } from "@/db/schema"
+import { eq } from "drizzle-orm"
 import Link from "next/link"
 import { CheckCircle } from "lucide-react"
 import { notFound } from "next/navigation"
+
+export const dynamic = 'force-dynamic'
 
 export default async function BookingSuccessPage({
     params,
@@ -15,9 +19,9 @@ export default async function BookingSuccessPage({
 
     if (!bookingId) notFound()
 
-    const booking = await prisma.booking.findUnique({
-        where: { id: bookingId },
-        include: { service: true, coach: true }
+    const booking = await db.query.bookings.findFirst({
+        where: eq(bookings.id, bookingId),
+        with: { service: true, coach: true }
     })
 
     // Basic security check: ensure booking belongs to the coach in the URL

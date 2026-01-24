@@ -33,6 +33,21 @@ export default function SignUpPage() {
                                 <p className="text-red-500 text-xs mt-1">{state.error.name[0]}</p>
                             )}
                         </div>
+
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-2">I am a:</label>
+                            <div className="flex gap-4">
+                                <label className="flex items-center">
+                                    <input type="radio" name="role" value="coach" defaultChecked className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-gray-300" />
+                                    <span className="ml-2 text-sm text-gray-900">Coach</span>
+                                </label>
+                                <label className="flex items-center">
+                                    <input type="radio" name="role" value="client" className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 border-gray-300" />
+                                    <span className="ml-2 text-sm text-gray-900">Client</span>
+                                </label>
+                            </div>
+                        </div>
+
                         <div className="mb-4">
                             <label htmlFor="email-address" className="sr-only">
                                 Email address
@@ -74,7 +89,9 @@ export default function SignUpPage() {
                     )}
 
                     {state?.success && (
-                        <div className="text-green-500 text-sm text-center">Account created! <Link href="/sign-in" className="underline">Log in</Link></div>
+                        <div className="text-green-500 text-sm text-center">
+                            Account created! <Link href="/login/coach" className="underline">Coach Login</Link> or <Link href="/login/client" className="underline">Client Login</Link>
+                        </div>
                     )}
 
                     <div>

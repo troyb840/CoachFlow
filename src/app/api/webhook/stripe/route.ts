@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { bookings } from "@/db/schema"
+import { eq } from "drizzle-orm"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email"
 import { headers } from "next/headers"
@@ -27,20 +29,23 @@ export async function POST(req: Request) {
         const bookingId = session.metadata?.bookingId
 
         if (bookingId) {
-            await prisma.booking.update({
-                where: { id: bookingId },
-                data: {
-                    status: "CONFIRMED",
-                    stripePaymentIntentId: session.payment_intent as string,
-                },
+            await db.update(bookings).set({
+                status: "CONFIRMED",
+                stripePaymentIntentId: session.payment_intent as string,
+            }).where(eq(bookings.id, bookingId))
+
+            const booking = await db.query.bookings.findFirst({
+                where: eq(bookings.id, bookingId),
+                with: {
+                    client: true,
+                    service: true,
+                    coach: {
+                        with: { user: true }
+                    }
+                }
             })
 
-            const booking = await prisma.booking.findUnique({
-                where: { id: bookingId },
-                include: { client: true, service: true, coach: { include: { user: true } } }
-            })
-
-            if (booking && booking.coach.user.email) {
+            if (booking && booking.coach.user.email && booking.client) {
                 const { client, service, coach } = booking
                 const dateStr = booking.startTime.toLocaleString()
 

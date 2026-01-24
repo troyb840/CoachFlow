@@ -1,6 +1,8 @@
 'use server'
 
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { users } from "@/db/schema"
+import { eq } from "drizzle-orm"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 import { signIn } from "@/auth"
@@ -10,6 +12,7 @@ const signUpSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
+    role: z.enum(["coach", "client"]).default("coach"),
 })
 
 export async function registerAction(prevState: any, formData: FormData) {
@@ -17,35 +20,52 @@ export async function registerAction(prevState: any, formData: FormData) {
         name: formData.get("name"),
         email: formData.get("email"),
         password: formData.get("password"),
+        role: formData.get("role"),
     })
 
     if (!validatedFields.success) {
         return { error: validatedFields.error.flatten().fieldErrors }
     }
 
-    const { name, email, password } = validatedFields.data
+    const { name, email, password, role } = validatedFields.data
+    const hashedPassword = await bcrypt.hash(password, 10)
 
     try {
-        const existingUser = await prisma.user.findUnique({
-            where: { email },
-        })
+        if (role === 'client') {
+            const { clients } = await import("@/db/schema")
 
-        if (existingUser) {
-            return { error: "Email already in use" }
-        }
+            // Check existing client
+            const existingClient = await db.select().from(clients).where(eq(clients.email, email)).limit(1)
 
-        const hashedPassword = await bcrypt.hash(password, 10)
+            if (existingClient.length > 0) {
+                return { error: "Email already in use" }
+            }
 
-        await prisma.user.create({
-            data: {
+            await db.insert(clients).values({
                 name,
                 email,
                 hashedPassword,
-            },
-        })
+                // coachId is nullable now
+            })
+        } else {
+            // Validate against Users (Coach)
+            const existingUser = await db.query.users.findFirst({
+                where: eq(users.email, email),
+            })
 
-        // Automatically sign in after registration (optional, or redirect to login)
-        // For now, let's just return success so UI can redirect
+            if (existingUser) {
+                return { error: "Email already in use" }
+            }
+
+            await db.insert(users).values({
+                name,
+                email,
+                hashedPassword,
+            })
+        }
+
+        // Return success but maybe redirect to the correct login page?
+        // Let's just return success and let the client component handle the text
         return { success: true }
     } catch (err) {
         console.error(err)
@@ -54,11 +74,15 @@ export async function registerAction(prevState: any, formData: FormData) {
 }
 
 export async function loginAction(prevState: any, formData: FormData) {
+    const portal = formData.get("portal") as string || "coach"
+    const redirectTo = portal === "client" ? "/client/dashboard" : "/dashboard"
+
     try {
         await signIn("credentials", {
             email: formData.get("email"),
             password: formData.get("password"),
-            redirectTo: "/dashboard",
+            portal,
+            redirectTo,
         })
     } catch (error) {
         if (error instanceof AuthError) {
@@ -71,4 +95,8 @@ export async function loginAction(prevState: any, formData: FormData) {
         }
         throw error
     }
+}
+
+export async function googleLogin() {
+    await signIn("google", { redirectTo: "/dashboard" })
 }

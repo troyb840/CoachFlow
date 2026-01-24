@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { coachProfiles, services } from "@/db/schema"
+import { eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Clock, ArrowRight } from "lucide-react"
@@ -7,11 +9,11 @@ export default async function CoachPublicPage({ params }: { params: Promise<{ sl
     // Await params correctly for Next.js 15+
     const { slug } = await params
 
-    const coach = await prisma.coachProfile.findUnique({
-        where: { slug },
-        include: {
-            user: { select: { name: true, image: true } },
-            services: { where: { isActive: true } }
+    const coach = await db.query.coachProfiles.findFirst({
+        where: eq(coachProfiles.slug, slug),
+        with: {
+            user: { columns: { name: true, image: true } },
+            services: { where: eq(services.isActive, true) }
         }
     })
 

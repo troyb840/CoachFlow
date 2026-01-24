@@ -85,9 +85,8 @@ export default function OnboardingPage() {
                                 <input type="number" name="durationMinutes" defaultValue={60} required className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm border p-2" />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700">Price (Cents)</label>
-                                <input type="number" name="priceCents" defaultValue={10000} required className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm border p-2" />
-                                <p className="text-xs text-gray-500 mt-1">10000 = $100.00</p>
+                                <label className="block text-sm font-medium text-gray-700">Price (USD)</label>
+                                <input type="number" name="priceDollars" defaultValue={100.00} min="0" step="0.01" required className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 sm:text-sm border p-2" placeholder="0.00" />
                             </div>
                         </div>
                         <div>

@@ -1,14 +1,18 @@
 import { auth } from "@/auth"
-import { prisma } from "@/lib/prisma"
+import { db } from "@/lib/db"
+import { coachProfiles, bookings } from "@/db/schema"
+import { eq, desc } from "drizzle-orm"
 import { redirect } from "next/navigation"
 import Link from "next/link"
+import { ServicesPanel } from "@/components/dashboard/ServicesPanel"
+import { CoachCalendar } from "@/components/dashboard/CoachCalendar"
 
 export default async function DashboardPage() {
     const session = await auth()
     if (!session?.user?.id) redirect("/sign-in")
 
-    const coach = await prisma.coachProfile.findUnique({
-        where: { userId: session.user.id }
+    const coach = await db.query.coachProfiles.findFirst({
+        where: eq(coachProfiles.userId, session.user.id)
     })
 
     // Redirect to Onboarding if no profile
@@ -16,22 +20,19 @@ export default async function DashboardPage() {
         redirect("/dashboard/onboarding")
     }
 
-    // Fetch upcoming bookings
-    const bookings = await prisma.booking.findMany({
-        where: {
-            coachId: coach.id,
-            startTime: { gte: new Date() }, // Future bookings only
-            status: "CONFIRMED"
-        },
-        orderBy: { startTime: 'asc' },
-        include: { service: true, client: true }
-    })
+    // Fetch bookings for the calendar (fetching all for now, can optimize to range later)
+    // We cast the status to match the literal type expected by the component
+    const allBookings = await db.query.bookings.findMany({
+        where: eq(bookings.coachId, coach.id),
+        orderBy: [desc(bookings.startTime)],
+        with: { service: true, client: true }
+    }) as any[]
 
     return (
-        <div className="p-8">
-            <header className="mb-8 flex justify-between items-center">
+        <div className="p-8 max-w-7xl mx-auto">
+            <header className="mb-8 flex justify-between items-center border-b border-gray-200 pb-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+                    <h1 className="text-2xl font-bold text-gray-900">Coach Dashboard</h1>
                     <p className="text-gray-500">Welcome back, {session.user.name}</p>
                 </div>
                 <div>
@@ -45,39 +46,25 @@ export default async function DashboardPage() {
                 </div>
             </header>
 
-            <section>
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">Upcoming Bookings</h2>
-                {bookings.length === 0 ? (
-                    <div className="text-center py-12 bg-white rounded-lg border border-gray-200 border-dashed">
-                        <h3 className="mt-2 text-sm font-semibold text-gray-900">No bookings yet</h3>
-                        <p className="mt-1 text-sm text-gray-500">Share your profile link to get started.</p>
-                    </div>
-                ) : (
-                    <div className="overflow-hidden bg-white shadow sm:rounded-md">
-                        <ul role="list" className="divide-y divide-gray-200">
-                            {bookings.map((booking) => (
-                                <li key={booking.id} className="px-4 py-4 sm:px-6 hover:bg-gray-50">
-                                    <div className="flex items-center justify-between">
-                                        <div className="truncate">
-                                            <div className="flex text-sm">
-                                                <p className="font-medium text-indigo-600 truncate">{booking.service.name}</p>
-                                                <p className="ml-1 flex-shrink-0 font-normal text-gray-500">
-                                                    with {booking.client.name}
-                                                </p>
-                                            </div>
-                                            <div className="mt-2 flex">
-                                                <div className="flex items-center text-sm text-gray-500">
-                                                    {booking.startTime.toLocaleString()}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
-            </section>
+            <div className="flex flex-col xl:flex-row gap-8">
+                {/* Left Column: Services & Future Widgets */}
+                <div className="xl:w-1/3 space-y-8">
+                    <section>
+                        <ServicesPanel coachId={coach.id} />
+                    </section>
+                </div>
+
+                {/* Right Column: Calendar */}
+                <div className="xl:w-2/3">
+                    <section className="bg-white shadow sm:rounded-lg p-6">
+                        <div className="mb-4">
+                            <h2 className="text-lg font-semibold text-gray-900">Schedule</h2>
+                            <p className="text-sm text-gray-500">Manage your upcoming sessions</p>
+                        </div>
+                        <CoachCalendar bookings={allBookings} />
+                    </section>
+                </div>
+            </div>
         </div>
     )
 }

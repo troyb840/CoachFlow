@@ -54,7 +54,7 @@ export function AvailabilityScheduler({ initialRules }: { initialRules: any[] })
             if (res.success) {
                 toast.success("Availability updated")
             } else {
-                toast.error("Failed to save")
+                toast.error(res.error || "Failed to save")
             }
         })
     }
